@@ -151,7 +151,26 @@ npx -y skills add netresearch/jujutsu-workflow-skill --agent claude-code --agent
 
 ### runpod
 npx -y skills add runpod/runpod-plugins-official --agent claude-code --agent opencode --global -y
-curl -sSL https://cli.runpod.net | bash
+# runpodctl is pinned: cli.runpod.net always installs the latest release, and
+# v3.1.2 was published with no binaries, so every build 404'd. Bump by hand.
+install_runpodctl() {
+  local ver=v3.1.1 dest="${RUNPODCTL_INSTALL_DIR:-/usr/local/bin}" tmp archive
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) archive=runpodctl-linux-amd64.tar.gz ;;
+    Linux-aarch64 | Linux-arm64) archive=runpodctl-linux-arm64.tar.gz ;;
+    Darwin-*) archive=runpodctl-darwin-all.tar.gz ;;
+    *) echo "runpodctl: unsupported platform $(uname -sm)" >&2; return 1 ;;
+  esac
+  tmp=$(mktemp -d)
+  local url="https://github.com/runpod/runpodctl/releases/download/${ver}"
+  curl -fsSL -o "${tmp}/${archive}" "${url}/${archive}"
+  curl -fsSL -o "${tmp}/sums" "${url}/checksums_${ver#v}_sha256.txt"
+  (cd "${tmp}" && grep " ${archive}\$" sums | sha256sum -c - >/dev/null)
+  tar -xzf "${tmp}/${archive}" -C "${tmp}" runpodctl
+  install -m 0755 "${tmp}/runpodctl" "${dest}/runpodctl"
+  rm -rf "${tmp}"
+}
+install_runpodctl
 
 ## dlaub skills
 npx -y skills add ML4GLand/SeqPro --skill seqpro --agent claude-code --agent opencode --global -y
