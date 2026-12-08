@@ -32,7 +32,7 @@ curl -fsSL https://pixi.sh/install.sh | sh
 export PATH="${HOME}/.pixi/bin:${PATH}"
 pixi g i ripgrep bat glow-md sd zoxide rnr fd-find eza prek git gh less \
   zellij dvc rclone awscli uv wandb dust nodejs commitizen ruff actionlint \
-  shellcheck jj
+  shellcheck jj typst typstyle
 pixi g a -e dvc dvc-s3
 # bring already-present globals up to date when re-run against an existing install
 pixi global update
@@ -148,6 +148,7 @@ npx -y skills add marimo-team/marimo-pair --agent claude-code --agent opencode -
 npx -y skills add marimo-team/skills --skill marimo-notebook --agent claude-code --agent opencode --global -y
 npx -y skills add github/gh-stack --agent claude-code --agent opencode --global -y
 npx -y skills add netresearch/jujutsu-workflow-skill --agent claude-code --agent opencode --global -y
+npx -y skills add apcamargo/typst-skills --skill typst-author --agent claude-code --agent opencode --global -y
 
 ### runpod
 npx -y skills add runpod/runpod-plugins-official --agent claude-code --agent opencode --global -y
