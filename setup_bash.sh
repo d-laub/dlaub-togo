@@ -37,7 +37,7 @@ curl -fsSL https://pixi.sh/install.sh | sh
 export PATH="${HOME}/.pixi/bin:${PATH}"
 pixi g i ripgrep bat glow-md sd zoxide rnr fd-find eza prek git gh less \
   zellij dvc rclone awscli uv wandb dust nodejs commitizen ruff actionlint \
-  shellcheck jj typst typstyle
+  shellcheck jj typst typstyle tmux
 pixi g a -e dvc dvc-s3
 # bring already-present globals up to date when re-run against an existing install
 pixi global update
@@ -182,10 +182,35 @@ Exceptions: explain fully when asked to explain. Confirm before destructive acti
 
 If the reader says "stop adhd mode" or "normal mode", return to your default style for the rest of the session.
 EOF
+# settings: Orchestrator (Neon Medium plans, Hydrogen Medium builds) and
+# privacy. Values are the display labels `agy --model bogus -p x` lists; an
+# unrecognised label silently falls back to the default model, so keep them
+# exact. Telemetry is NOT a settings.json key: it is an account-level toggle
+# (`/config` > `Enable Telemetry`), so turn it off once per Google account.
+python3 - <<'PYEOF'
+import json
+import pathlib
+
+p = pathlib.Path.home() / ".gemini" / "antigravity-cli" / "settings.json"
+p.parent.mkdir(parents=True, exist_ok=True)
+s = json.loads(p.read_text()) if p.exists() else {}
+s["model"] = "Orchestrator (Neon)"
+s["orchestrator"] = {
+    "planner": "Gemini 4 Neon (Medium)",
+    "executor": "Gemini 4 Hydrogen (Medium)",
+}
+s["showFeedbackSurvey"] = False
+p.write_text(json.dumps(s, indent=2) + "\n")
+PYEOF
 # tilth MCP server -> ~/.gemini/config/mcp_config.json (idempotent)
 tilth install antigravity-cli --edit
 # skills: every `npx skills add` below also targets --agent antigravity-cli,
 # which installs into ~/.gemini/config/skills/
+
+## agent of empires (`aoe`): tmux dashboard over claude/opencode/agy sessions,
+# since agy has no agent view of its own. Needs tmux (pixi global above).
+# Installs to ~/.local/bin and overwrites on re-run, so this also updates it.
+curl -fsSL https://raw.githubusercontent.com/agent-of-empires/agent-of-empires/main/scripts/install.sh | bash
 
 ## third party skills
 npx -y skills add marimo-team/marimo-pair --agent claude-code --agent opencode --agent antigravity-cli --global -y
