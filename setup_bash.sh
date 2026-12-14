@@ -5,9 +5,14 @@ set -euo pipefail
 # Idempotently sync a block of lines (read from stdin) into a file. The markers
 # let a re-run replace the previous block instead of appending a second copy,
 # which is what makes this script safe to re-run to refresh a stale image.
+# Optional third arg is a printf format for the marker lines; pass
+# '<!-- %s -->' for Markdown so the markers don't render as headings.
 sync_block() {
-  local file="$1" tag="$2"
-  local begin="# BEGIN dlaub-togo:${tag}" end="# END dlaub-togo:${tag}"
+  local file="$1" tag="$2" fmt="${3:-# %s}" begin end
+  # shellcheck disable=SC2059  # fmt is a caller-supplied format by design
+  begin="$(printf "${fmt}" "BEGIN dlaub-togo:${tag}")"
+  # shellcheck disable=SC2059
+  end="$(printf "${fmt}" "END dlaub-togo:${tag}")"
   mkdir -p "$(dirname "${file}")"
   touch "${file}"
   awk -v b="${begin}" -v e="${end}" '$0==b{skip=1} !skip; $0==e{skip=0}' "${file}" > "${file}.tmp"
@@ -32,7 +37,7 @@ curl -fsSL https://pixi.sh/install.sh | sh
 export PATH="${HOME}/.pixi/bin:${PATH}"
 pixi g i ripgrep bat glow-md sd zoxide rnr fd-find eza prek git gh less \
   zellij dvc rclone awscli uv wandb dust nodejs commitizen ruff actionlint \
-  shellcheck jj typst typstyle
+  shellcheck jj typst typstyle tmux
 pixi g a -e dvc dvc-s3
 # bring already-present globals up to date when re-run against an existing install
 pixi global update
@@ -143,15 +148,79 @@ mcp.setdefault(
 p.write_text(json.dumps(s, indent=2) + "\n")
 PYEOF
 
+## antigravity cli (`agy`; same skills + plugins as the Claude setup above)
+# Installs to ~/.local/bin (already on PATH) and appends its own PATH line to
+# ~/.bashrc. Guarded because agy self-updates and its installer exits early when
+# the binary exists; mid-pipe, that makes curl fail (exit 23) under pipefail.
+if [[ -x "${HOME}/.local/bin/agy" ]]; then
+  echo "agy already installed, skipping (it self-updates)"
+else
+  curl -fsSL https://antigravity.google/cli/install.sh | bash
+fi
+# `agy plugin install` replaces an existing install, so re-running updates.
+agy plugin install https://github.com/obra/superpowers
+agy plugin install https://github.com/ayghri/i-have-adhd
+# i-have-adhd always-on: agy has no flag file; its documented route is a rule
+# block in the global ~/.gemini/GEMINI.md
+sync_block "${HOME}/.gemini/GEMINI.md" i-have-adhd '<!-- %s -->' <<'EOF'
+## Output style
+
+The reader has ADHD. Shape every response so it can be acted on:
+
+1. Lead with the answer or next action: command, path, or snippet first.
+2. Number multi-step work; one bounded action per step.
+3. End with one next action doable in under two minutes.
+4. Finish the current issue before raising a new one.
+5. Restate progress each turn ("step 3 of 5 done").
+6. Give time estimates in concrete units, never "a bit".
+7. After a change, show what now works.
+8. Errors: state location, cause, and fix. No drama.
+9. Cap lists to 5 items per group, most relevant first. This shapes presentation only: never drop relevant items when completeness matters.
+10. No preamble, no recaps, no closers.
+
+Exceptions: explain fully when asked to explain. Confirm before destructive actions. After three failed fixes, stop and name the doubtful assumption. If the request is ambiguous, ask one short question. If a rule would delete the answer itself (e.g. the reader asks for options), the task wins. If the harness's system prompt requires something these rules ban, the harness wins.
+
+If the reader says "stop adhd mode" or "normal mode", return to your default style for the rest of the session.
+EOF
+# settings: Orchestrator (Neon Medium plans, Hydrogen Medium builds) and
+# privacy. Values are the display labels `agy --model bogus -p x` lists; an
+# unrecognised label silently falls back to the default model, so keep them
+# exact. Telemetry is NOT a settings.json key: it is an account-level toggle
+# (`/config` > `Enable Telemetry`), so turn it off once per Google account.
+python3 - <<'PYEOF'
+import json
+import pathlib
+
+p = pathlib.Path.home() / ".gemini" / "antigravity-cli" / "settings.json"
+p.parent.mkdir(parents=True, exist_ok=True)
+s = json.loads(p.read_text()) if p.exists() else {}
+s["model"] = "Orchestrator (Neon)"
+s["orchestrator"] = {
+    "planner": "Gemini 4 Neon (Medium)",
+    "executor": "Gemini 4 Hydrogen (Medium)",
+}
+s["showFeedbackSurvey"] = False
+p.write_text(json.dumps(s, indent=2) + "\n")
+PYEOF
+# tilth MCP server -> ~/.gemini/config/mcp_config.json (idempotent)
+tilth install antigravity-cli --edit
+# skills: every `npx skills add` below also targets --agent antigravity-cli,
+# which installs into ~/.gemini/config/skills/
+
+## agent of empires (`aoe`): tmux dashboard over claude/opencode/agy sessions,
+# since agy has no agent view of its own. Needs tmux (pixi global above).
+# Installs to ~/.local/bin and overwrites on re-run, so this also updates it.
+curl -fsSL https://raw.githubusercontent.com/agent-of-empires/agent-of-empires/main/scripts/install.sh | bash
+
 ## third party skills
-npx -y skills add marimo-team/marimo-pair --agent claude-code --agent opencode --global -y
-npx -y skills add marimo-team/skills --skill marimo-notebook --agent claude-code --agent opencode --global -y
-npx -y skills add github/gh-stack --agent claude-code --agent opencode --global -y
-npx -y skills add netresearch/jujutsu-workflow-skill --agent claude-code --agent opencode --global -y
-npx -y skills add apcamargo/typst-skills --skill typst-author --agent claude-code --agent opencode --global -y
+npx -y skills add marimo-team/marimo-pair --agent claude-code --agent opencode --agent antigravity-cli --global -y
+npx -y skills add marimo-team/skills --skill marimo-notebook --agent claude-code --agent opencode --agent antigravity-cli --global -y
+npx -y skills add github/gh-stack --agent claude-code --agent opencode --agent antigravity-cli --global -y
+npx -y skills add netresearch/jujutsu-workflow-skill --agent claude-code --agent opencode --agent antigravity-cli --global -y
+npx -y skills add apcamargo/typst-skills --skill typst-author --agent claude-code --agent opencode --agent antigravity-cli --global -y
 
 ### runpod
-npx -y skills add runpod/runpod-plugins-official --agent claude-code --agent opencode --global -y
+npx -y skills add runpod/runpod-plugins-official --agent claude-code --agent opencode --agent antigravity-cli --global -y
 # runpodctl is pinned: cli.runpod.net always installs the latest release, and
 # v3.1.2 was published with no binaries, so every build 404'd. Bump by hand.
 install_runpodctl() {
@@ -174,13 +243,13 @@ install_runpodctl() {
 install_runpodctl
 
 ## dlaub skills
-npx -y skills add ML4GLand/SeqPro --skill seqpro --agent claude-code --agent opencode --global -y
-npx -y skills add d-laub/genoray --agent claude-code --agent opencode --global -y
-npx -y skills add mcvickerlab/GenVarLoader --agent claude-code --agent opencode --global -y
-npx -y skills add d-laub/xolars --agent claude-code --agent opencode --global -y
-npx -y skills add standardmodelbio/lmx --agent claude-code --agent opencode --global -y
-npx -y skills add standardmodelbio/calla --agent claude-code --agent opencode --global -y
-npx -y skills add d-laub/dlaub-togo --agent claude-code --agent opencode --global -y -s '*'
+npx -y skills add ML4GLand/SeqPro --skill seqpro --agent claude-code --agent opencode --agent antigravity-cli --global -y
+npx -y skills add d-laub/genoray --agent claude-code --agent opencode --agent antigravity-cli --global -y
+npx -y skills add mcvickerlab/GenVarLoader --agent claude-code --agent opencode --agent antigravity-cli --global -y
+npx -y skills add d-laub/xolars --agent claude-code --agent opencode --agent antigravity-cli --global -y
+npx -y skills add standardmodelbio/lmx --agent claude-code --agent opencode --agent antigravity-cli --global -y
+npx -y skills add standardmodelbio/calla --agent claude-code --agent opencode --agent antigravity-cli --global -y
+npx -y skills add d-laub/dlaub-togo --agent claude-code --agent opencode --agent antigravity-cli --global -y -s '*'
 
 # download and add aliases
 sync_block "${HOME}/.bash_aliases" aliases < aliases.sh
