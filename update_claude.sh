@@ -16,6 +16,12 @@ for md in "${HOME}/.claude/CLAUDE.md" "${HOME}/.gemini/GEMINI.md"; do
     mv "${md}.tmp" "${md}"
 done
 
+# Sync Antigravity-specific global rules into ~/.gemini/GEMINI.md
+GEMINI_MD="${HOME}/.gemini/GEMINI.md"
+awk '/<!-- BEGIN dlaub-togo:global_gemini.md -->/{skip=1} !skip; /<!-- END dlaub-togo:global_gemini.md -->/{skip=0}' "${GEMINI_MD}" > "${GEMINI_MD}.tmp"
+cat "${SCRIPT_DIR}/global_gemini.md" >> "${GEMINI_MD}.tmp"
+mv "${GEMINI_MD}.tmp" "${GEMINI_MD}"
+
 # Hooks: install claude-hooks/*.py into ~/.claude/hooks and merge a
 # PreToolUse(Bash) entry for each into settings.json (idempotent: skips an
 # entry whose command is already present).
