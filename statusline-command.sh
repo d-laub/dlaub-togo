@@ -1,25 +1,34 @@
 #!/usr/bin/env bash
-# Claude Code statusline. Runs on every render in every session, so it must be
-# cheap: one jq fork per render, and the git/jj branch lookup (3-5 forks, slow
-# on NFS and on a busy cpuset) is cached per directory for BRANCH_TTL seconds.
+# Claude Code & Antigravity CLI statusline. Runs on every render in every
+# session, so it must be cheap: one jq fork per render, and the git/jj branch
+# lookup (3-5 forks, slow on NFS and on a busy cpuset) is cached per directory
+# for BRANCH_TTL seconds.
 
 BRANCH_TTL=15
 
 # Bar = tokens in context / 1M (model max), NOT relative to the autocompact
 # window (used_percentage is measured against autoCompactWindow=250k).
 MAX_CTX=1000000
-IFS=$'\t' read -r MODEL DIR TOKENS DURATION_MS <<<"$(jq -r '
+IFS=$'\t' read -r MODEL DIR TOKENS DURATION_MS QUOTA_PCT MODE <<<"$(jq -r '
   .context_window as $c
   | ($c.current_usage // null) as $u
   | [
-      .model.display_name,
-      .workspace.current_dir,
+      (.model.display_name // "-"),
+      (.workspace.current_dir // .cwd // "-"),
       (if $u then (($u.input_tokens//0)+($u.cache_creation_input_tokens//0)+($u.cache_read_input_tokens//0))
        else ((($c.used_percentage//0) * ($c.context_window_size//0) / 100) | floor) end),
-      (.cost.total_duration_ms // 0)
+      (.cost.total_duration_ms // "-"),
+      ([.quota // {} | to_entries[] | .value.remaining_fraction | select(. != null)]
+       | if length > 0 then (min * 100 | floor) else "-" end),
+      (.cycle_mode // "-")
     ] | @tsv')"
+[ "$MODEL" = "-" ] && MODEL=""
+[ "$DIR" = "-" ] && DIR=""
+[ "$DURATION_MS" = "-" ] && DURATION_MS=""
+[ "$QUOTA_PCT" = "-" ] && QUOTA_PCT=""
+[ "$MODE" = "-" ] && MODE=""
+
 TOKENS=${TOKENS%%.*}; TOKENS=${TOKENS:-0}
-DURATION_MS=${DURATION_MS%%.*}; DURATION_MS=${DURATION_MS:-0}
 PCT=$((TOKENS * 100 / MAX_CTX))
 TOK_K=$((TOKENS / 1000))
 
@@ -30,11 +39,22 @@ if [ "$PCT" -ge 90 ]; then BAR_COLOR="$RED"
 elif [ "$PCT" -ge 70 ]; then BAR_COLOR="$YELLOW"
 else BAR_COLOR="$GREEN"; fi
 
-FILLED=$((PCT / 10)); EMPTY=$((10 - FILLED))
+FILLED=$((PCT / 10))
+(( FILLED > 10 )) && FILLED=10
+(( FILLED < 0 )) && FILLED=0
+EMPTY=$((10 - FILLED))
 printf -v FILL "%${FILLED}s"; printf -v PAD "%${EMPTY}s"
 BAR="${FILL// /█}${PAD// /░}"
 
-MINS=$((DURATION_MS / 60000)); SECS=$(((DURATION_MS % 60000) / 1000))
+SUFFIX=""
+if [ -n "$DURATION_MS" ]; then
+  DURATION_MS=${DURATION_MS%%.*}; DURATION_MS=${DURATION_MS:-0}
+  MINS=$((DURATION_MS / 60000)); SECS=$(((DURATION_MS % 60000) / 1000))
+  SUFFIX=" | ⏱️ ${MINS}m ${SECS}s"
+else
+  [ -n "$QUOTA_PCT" ] && SUFFIX="${SUFFIX} | ⚡ ${QUOTA_PCT}%"
+  [ -n "$MODE" ] && SUFFIX="${SUFFIX} | ${MODE}"
+fi
 
 compute_branch() {
   local git_dir name cid near
@@ -65,16 +85,19 @@ compute_branch() {
 }
 
 # Branch cache on node-local /tmp (not NFS), keyed by directory.
-CACHE_DIR="/tmp/claude-statusline-$UID"
-[ -d "$CACHE_DIR" ] || mkdir -p "$CACHE_DIR"
-CACHE="$CACHE_DIR/${DIR//\//%}"
-printf -v NOW '%(%s)T' -1
-BRANCH="" STAMP=0
-[ -r "$CACHE" ] && IFS=$'\t' read -r STAMP BRANCH <"$CACHE"
-if (( NOW - ${STAMP:-0} >= BRANCH_TTL )); then
-  BRANCH=$(compute_branch)
-  printf '%s\t%s\n' "$NOW" "$BRANCH" >"$CACHE"
+BRANCH=""
+if [ -n "$DIR" ]; then
+  CACHE_DIR="/tmp/claude-statusline-$UID"
+  [ -d "$CACHE_DIR" ] || mkdir -p "$CACHE_DIR"
+  CACHE="$CACHE_DIR/${DIR//\//%}"
+  printf -v NOW '%(%s)T' -1
+  STAMP=0
+  [ -r "$CACHE" ] && IFS=$'\t' read -r STAMP BRANCH <"$CACHE"
+  if (( NOW - ${STAMP:-0} >= BRANCH_TTL )); then
+    BRANCH=$(compute_branch)
+    printf '%s\t%s\n' "$NOW" "$BRANCH" >"$CACHE"
+  fi
 fi
 
-echo -e "${CYAN}[$MODEL]${RESET} 📁 ${DIR##*/}$BRANCH"
-echo -e "${BAR_COLOR}${BAR}${RESET} ${PCT}% (${TOK_K}k/1M) | ⏱️ ${MINS}m ${SECS}s"
+echo -e "${CYAN}[${MODEL:-?}]${RESET} 📁 ${DIR##*/}$BRANCH"
+echo -e "${BAR_COLOR}${BAR}${RESET} ${PCT}% (${TOK_K}k/1M)${SUFFIX}"
