@@ -270,6 +270,7 @@ sd '^OSH_THEME=.*$' 'OSH_THEME="agnoster-multiline"' "${HOME}/.bashrc"
 # update ~/.bashrc
 sync_block "${HOME}/.bashrc" bashrc <<'EOF'
 export PATH="${HOME}/.opencode/bin:${HOME}/.local/bin:${HOME}/.pixi/bin:${HOME}/.cargo/bin:${PATH}"
+export AGY_CLI_AUTO_COMPACT_OVERRIDE=250000
 eval "$(zoxide init bash)"
 eval "$(dvc completion -s bash)"
 EOF
