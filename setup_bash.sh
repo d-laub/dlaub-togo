@@ -187,6 +187,9 @@ EOF
 # unrecognised label silently falls back to the default model, so keep them
 # exact. Telemetry is NOT a settings.json key: it is an account-level toggle
 # (`/config` > `Enable Telemetry`), so turn it off once per Google account.
+mkdir -p "${HOME}/.gemini/antigravity-cli"
+cp statusline-command.sh "${HOME}/.gemini/antigravity-cli/statusline-command.sh"
+chmod +x "${HOME}/.gemini/antigravity-cli/statusline-command.sh"
 python3 - <<'PYEOF'
 import json
 import pathlib
@@ -200,6 +203,10 @@ s["orchestrator"] = {
     "executor": "Gemini 4 Hydrogen (Medium)",
 }
 s["showFeedbackSurvey"] = False
+s["statusLine"] = {
+    "type": "command",
+    "command": "bash " + str(pathlib.Path.home() / ".gemini" / "antigravity-cli" / "statusline-command.sh"),
+}
 p.write_text(json.dumps(s, indent=2) + "\n")
 PYEOF
 # tilth MCP server -> ~/.gemini/config/mcp_config.json (idempotent)
