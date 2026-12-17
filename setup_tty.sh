@@ -22,12 +22,37 @@ sync_block() {
   mv "${file}.tmp" "${file}"
 }
 
+# shell rc lines shared by bash and zsh; $1 is the shell name for the init hooks
+shell_rc() {
+  # shellcheck disable=SC2016  # ${HOME}/${PATH}/$(...) must expand at shell startup
+  printf '%s\n' \
+    'export PATH="${HOME}/.opencode/bin:${HOME}/.local/bin:${HOME}/.pixi/bin:${HOME}/.cargo/bin:${PATH}"' \
+    'export AGY_CLI_AUTO_COMPACT_OVERRIDE=250000' \
+    "eval \"\$(zoxide init $1)\"" \
+    "eval \"\$(dvc completion -s $1)\""
+}
+
 # install oh-my-bash (its installer returns 1 rather than no-op'ing when ~/.oh-my-bash
 # already exists, which would abort the whole script under `set -e` on a re-run)
 if [[ -d "${HOME}/.oh-my-bash" ]]; then
   echo "oh-my-bash already installed, skipping"
 else
   bash -c "$(curl -fsSL https://raw.githubusercontent.com/ohmybash/oh-my-bash/master/tools/install.sh)" "" --unattended
+fi
+
+# zsh (the macOS default shell) gets oh-my-zsh when present; Linux images without
+# zsh skip it. RUNZSH/CHSH=no keep the installer from exec'ing zsh or changing the
+# login shell mid-script, and KEEP_ZSHRC=yes leaves an existing ~/.zshrc alone.
+HAS_ZSH=false
+command -v zsh >/dev/null && HAS_ZSH=true
+ZSH_CUSTOM_DIR="${ZSH_CUSTOM:-${HOME}/.oh-my-zsh/custom}"
+if ${HAS_ZSH}; then
+  if [[ -d "${HOME}/.oh-my-zsh" ]]; then
+    echo "oh-my-zsh already installed, skipping"
+  else
+    RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c \
+      "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+  fi
 fi
 
 export PATH="${HOME}/.local/bin:${PATH}"
@@ -231,7 +256,12 @@ npx -y skills add runpod/runpod-plugins-official --agent claude-code --agent ope
 # runpodctl is pinned: cli.runpod.net always installs the latest release, and
 # v3.1.2 was published with no binaries, so every build 404'd. Bump by hand.
 install_runpodctl() {
-  local ver=v3.1.1 dest="${RUNPODCTL_INSTALL_DIR:-/usr/local/bin}" tmp archive
+  # macOS: /usr/local/bin is root-owned (and absent on fresh Apple Silicon), so
+  # default to ~/.local/bin, which is already on PATH
+  local default_dest=/usr/local/bin
+  [[ "$(uname -s)" == Darwin ]] && default_dest="${HOME}/.local/bin"
+  local ver=v3.1.1 dest="${RUNPODCTL_INSTALL_DIR:-${default_dest}}" tmp archive
+  mkdir -p "${dest}"
   case "$(uname -s)-$(uname -m)" in
     Linux-x86_64) archive=runpodctl-linux-amd64.tar.gz ;;
     Linux-aarch64 | Linux-arm64) archive=runpodctl-linux-arm64.tar.gz ;;
@@ -242,7 +272,10 @@ install_runpodctl() {
   local url="https://github.com/runpod/runpodctl/releases/download/${ver}"
   curl -fsSL -o "${tmp}/${archive}" "${url}/${archive}"
   curl -fsSL -o "${tmp}/sums" "${url}/checksums_${ver#v}_sha256.txt"
-  (cd "${tmp}" && grep " ${archive}\$" sums | sha256sum -c - >/dev/null)
+  # older macOS has no sha256sum; shasum (perl, always present) is equivalent
+  local sha256=(sha256sum)
+  command -v sha256sum >/dev/null || sha256=(shasum -a 256)
+  (cd "${tmp}" && grep " ${archive}\$" sums | "${sha256[@]}" -c - >/dev/null)
   tar -xzf "${tmp}/${archive}" -C "${tmp}" runpodctl
   install -m 0755 "${tmp}/runpodctl" "${dest}/runpodctl"
   rm -rf "${tmp}"
@@ -268,15 +301,22 @@ cp agnoster-multiline/* "${HOME}/.oh-my-bash/themes/agnoster-multiline/"
 sd '^OSH_THEME=.*$' 'OSH_THEME="agnoster-multiline"' "${HOME}/.bashrc"
 
 # update ~/.bashrc
-sync_block "${HOME}/.bashrc" bashrc <<'EOF'
-export PATH="${HOME}/.opencode/bin:${HOME}/.local/bin:${HOME}/.pixi/bin:${HOME}/.cargo/bin:${PATH}"
-export AGY_CLI_AUTO_COMPACT_OVERRIDE=250000
-eval "$(zoxide init bash)"
-eval "$(dvc completion -s bash)"
-EOF
+# shellcheck disable=SC2218  # false positive: shellcheck 0.11 flags any function run in a subshell
+shell_rc bash | sync_block "${HOME}/.bashrc" bashrc
+
+# zsh: oh-my-zsh sources every $ZSH_CUSTOM/*.zsh after compinit, so one file we
+# own outright carries aliases + rc and ~/.zshrc (and its theme) stays untouched.
+if ${HAS_ZSH}; then
+  mkdir -p "${ZSH_CUSTOM_DIR}"
+  {
+    echo "# Managed by dlaub-togo setup_tty.sh; overwritten on every run."
+    awk 1 aliases.sh
+    shell_rc zsh
+  } > "${ZSH_CUSTOM_DIR}/dlaub-togo.zsh"
+fi
 
 # config zellij
 mkdir -p "${HOME}/.config/zellij"
 cp zellij_config.kdl "${HOME}/.config/zellij/config.kdl"
 
-echo 'Finished setting up shell environment from dlaub-togo, reload with "source ~/.bashrc" for changes to take effect.'
+echo 'Finished setting up shell environment from dlaub-togo. Reload with "source ~/.bashrc" (bash) or "exec zsh" (zsh).'
