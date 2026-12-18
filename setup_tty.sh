@@ -207,7 +207,7 @@ Exceptions: explain fully when asked to explain. Confirm before destructive acti
 
 If the reader says "stop adhd mode" or "normal mode", return to your default style for the rest of the session.
 EOF
-# settings: Orchestrator (Neon Medium plans, Hydrogen Medium builds) and
+# settings: Orchestrator (Neon Medium plans, Helium Medium builds) and
 # privacy. Values are the display labels `agy --model bogus -p x` lists; an
 # unrecognised label silently falls back to the default model, so keep them
 # exact. Telemetry is NOT a settings.json key: it is an account-level toggle
@@ -224,8 +224,8 @@ p.parent.mkdir(parents=True, exist_ok=True)
 s = json.loads(p.read_text()) if p.exists() else {}
 s["model"] = "Orchestrator (Neon)"
 s["orchestrator"] = {
-    "planner": "Gemini 4 Neon (Medium)",
-    "executor": "Gemini 4 Hydrogen (Medium)",
+    "planner": "Gemini Neon (Medium)",
+    "executor": "Gemini Helium (Medium)",
 }
 s["showFeedbackSurvey"] = False
 s["statusLine"] = {
