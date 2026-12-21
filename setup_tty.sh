@@ -207,11 +207,12 @@ Exceptions: explain fully when asked to explain. Confirm before destructive acti
 
 If the reader says "stop adhd mode" or "normal mode", return to your default style for the rest of the session.
 EOF
-# settings: Orchestrator (Neon Medium plans, Helium Medium builds) and
-# privacy. Values are the display labels `agy --model bogus -p x` lists; an
-# unrecognised label silently falls back to the default model, so keep them
-# exact. Telemetry is NOT a settings.json key: it is an account-level toggle
-# (`/config` > `Enable Telemetry`), so turn it off once per Google account.
+# settings: Gemini Neon (Medium) by default, Orchestrator (Neon Medium plans,
+# Helium Medium builds) when selected, and privacy. Values are the display
+# labels `agy --model bogus -p x` lists; an unrecognised label silently falls
+# back to the default model, so keep them exact. Telemetry is NOT a
+# settings.json key: it is an account-level toggle (`/config` > `Enable
+# Telemetry`), so turn it off once per Google account.
 mkdir -p "${HOME}/.gemini/antigravity-cli"
 cp statusline-command.sh "${HOME}/.gemini/antigravity-cli/statusline-command.sh"
 chmod +x "${HOME}/.gemini/antigravity-cli/statusline-command.sh"
@@ -222,7 +223,7 @@ import pathlib
 p = pathlib.Path.home() / ".gemini" / "antigravity-cli" / "settings.json"
 p.parent.mkdir(parents=True, exist_ok=True)
 s = json.loads(p.read_text()) if p.exists() else {}
-s["model"] = "Orchestrator (Neon)"
+s["model"] = "Gemini Neon (Medium)"
 s["orchestrator"] = {
     "planner": "Gemini Neon (Medium)",
     "executor": "Gemini Helium (Medium)",
