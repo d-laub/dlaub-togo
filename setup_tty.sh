@@ -237,7 +237,10 @@ p.write_text(json.dumps(s, indent=2) + "\n")
 PYEOF
 # tilth MCP server -> ~/.gemini/config/mcp_config.json (idempotent)
 tilth install antigravity-cli --edit
-# skills: every `npx skills add` below also targets --agent antigravity-cli,
+# antigravity-only skills (mirrors opencode/skills/caveman above)
+mkdir -p "${HOME}/.gemini/config/skills/deep-research"
+cp -R antigravity/skills/deep-research/. "${HOME}/.gemini/config/skills/deep-research/"
+# shared skills: every `npx skills add` below also targets --agent antigravity-cli,
 # which installs into ~/.gemini/config/skills/
 
 ## agent of empires (`aoe`): tmux dashboard over claude/opencode/agy sessions,
