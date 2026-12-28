@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tufte Data Viz Skills Comparison — Caylent vs. aparente vs. gnurio vs. Merged</title>
+<style>
+  body { font-family: Georgia, serif; max-width: 1200px; margin: 32px auto; padding: 0 24px; color: #111; background: #fafaf7; line-height: 1.5; }
+  h1 { font-size: 24px; font-weight: normal; margin-bottom: 4px; }
+  h2 { font-size: 18px; font-weight: normal; margin-top: 40px; border-bottom: 1px solid #ddd; padding-bottom: 6px; }
+  .sub { color: #555; font-size: 14px; margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 28px; margin-top: 16px; }
+  .card { background: #fff; border: 1px solid #e5e5e0; padding: 18px 20px; }
+  .card.winner { border-left: 4px solid #b91c1c; }
+  .card h3 { font-size: 13.5px; font-family: system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; color: #555; margin: 0 0 10px 0; }
+  .card.winner h3 { color: #b91c1c; }
+  .card img { width: 100%; max-width: 920px; height: auto; display: block; border: 1px solid #f0f0ea; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  figcaption { font-size: 12.5px; color: #555; margin-top: 8px; font-style: italic; }
+</style>
+</head>
+<body>
+<h1>Tufte Data Visualization Skills — 4-Way Comparison</h1>
+<div class="sub">Comparing <code>caylent/tufte-data-viz</code>, <code>aparente/tufte-viz</code>, <code>gnurio/tufte-vdqi-plugin</code>, and the new merged <code>dlaub-togo/skills/tufte-data-viz</code> on real cancer genomics and synthetic scRNA-seq benchmarks.</div>
+
+<h2>Dataset 1 — Real Cancer Genomics: TCGA CN Candidate QC (50 recurrent loci)</h2>
+<div class="grid">
+  <div class="card winner">
+    <h3>New Merged Skill: dlaub-togo/skills/tufte-data-viz (matplotlib)</h3>
+    <img src="d1_merged.png" alt="Merged tufte-data-viz Dataset 1">
+    <figcaption><strong>Figure 1 (editable caption):</strong> Top 50 recurrent pan-cancer copy-number candidate regions from TCGA (<code>aster/reports/archdissect/a3_candidates.tsv</code>). Clean hits (red, n = 4: del chr16:46.4Mb, del chr7:101.8Mb, del chr16:65.6Mb, amp chr19:35.8Mb) lie outside centromeric/telomeric regions with ENCODE blacklist &lt; 20% and segmental duplication &lt; 20%. Circle area scales linearly with carrier tumor count (n = 10 to 1,010); marginal dashes show 1D distributions. Notice how code-like filenames and column names stay in this editable HTML caption rather than baked into the PNG.</figcaption>
+  </div>
+  <div class="card">
+    <h3>Baseline 1: caylent/tufte-data-viz (matplotlib)</h3>
+    <img src="d1_installed.png" alt="Caylent tufte-data-viz Dataset 1">
+    <figcaption>Clean matplotlib defaults (#fffff8, serif, range-frame, #666 + #e41a1c), but lacks multivariate carrier-count encoding and marginal distribution rugs.</figcaption>
+  </div>
+  <div class="card">
+    <h3>Baseline 2: aparente/tufte-viz (Analytical Design SVG)</h3>
+    <img src="d1_aparente.png" alt="aparente tufte-viz Dataset 1">
+    <figcaption>Strong analytical design (multivariate area, 3-tier layering, top mechanism strip, outside-margin reference, eraser &amp; collision tests), but ships no library code templates.</figcaption>
+  </div>
+  <div class="card">
+    <h3>Baseline 3: gnurio/tufte-vdqi-plugin (Multi-render: C2 range-frame + C3 dot-dash)</h3>
+    <div class="pair">
+      <img src="d1_gnurio_c2.png" alt="gnurio C2">
+      <img src="d1_gnurio_c3.png" alt="gnurio C3 dot-dash">
+    </div>
+    <figcaption>Generated directly by bundled <code>range_frame.py</code>. Pure VDQI minimalism and great C3 marginal rug, but 2-column script drops strata, carrier count, and point labels.</figcaption>
+  </div>
+</div>
+
+<h2>Dataset 2 — Synthetic Comp Bio x AI: scRNA-seq Foundation Model Scaling (6 Tissues)</h2>
+<div class="grid">
+  <div class="card winner">
+    <h3>New Merged Skill: dlaub-togo/skills/tufte-data-viz (matplotlib)</h3>
+    <img src="d2_merged.png" alt="Merged tufte-data-viz Dataset 2">
+    <figcaption><strong>Figure 2 (editable caption):</strong> Simulated single-cell RNA-seq foundation model zero-shot macro-F1 across 6 tissues from 100K to 50M pretraining cells, sorted by gain at 50M over tissue-specific supervised scVI baselines (dashed). Vertical hairlines mark 3M cells where healthy tissues begin to saturate. Technical details live in this editable caption rather than inside the rendered figure.</figcaption>
+  </div>
+  <div class="card">
+    <h3>Baseline 1: caylent/tufte-data-viz (matplotlib)</h3>
+    <img src="d2_installed.png" alt="Caylent tufte-data-viz Dataset 2">
+    <figcaption>Single-panel focus with strong TME highlight, but can only show one tissue's scVI baseline without clutter.</figcaption>
+  </div>
+  <div class="card">
+    <h3>Baseline 2: aparente/tufte-viz (Layered Small Multiples SVG)</h3>
+    <img src="d2_aparente.png" alt="aparente tufte-viz Dataset 2">
+    <figcaption>Crisp 2&times;3 analytical small multiples with per-tissue baselines and gain-ordered panels, hand-authored in inline SVG.</figcaption>
+  </div>
+  <div class="card">
+    <h3>Baseline 3: gnurio/tufte-vdqi-plugin (Multi-render: C5 small_multiples.py + Overplotted SVG)</h3>
+    <div class="pair">
+      <img src="d2_gnurio_sm.png" alt="gnurio C5 small multiples">
+      <img src="d2_gnurio_overplot.png" alt="gnurio overplotted">
+    </div>
+    <figcaption>Multi-render rule emits both C5 small multiples and overplotted lines. Clean VDQI aesthetic, but bundled script omits baselines and forces raw numeric ticks (5..7.7).</figcaption>
+  </div>
+</div>
+</body>
+</html>
