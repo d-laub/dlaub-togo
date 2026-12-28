@@ -125,8 +125,8 @@ Transitions for data state changes (200–500 ms ease-out) are fine; entrance bo
 ### 19. Dark mode as first-class citizen
 Design light and dark palettes intentionally — never invert. Desaturate accents on `#151515` so bright colors don't vibrate.
 
-### 20. Titles assert findings; captions carry provenance
-State the insight in the title (*"Tumor Microenvironment Keeps Scaling Past 3M Cells"*, not *"F1 vs. Corpus Size"*). Put method details, sample sizes, units, and data sources in the subtitle or `<figcaption>` so a stranger can verify the evidence.
+### 20. Plain-language titles & labels; keep captions separate and editable
+State the insight in a short, lay-friendly title (*"Tumor Microenvironment Keeps Scaling Past 3M Cells"*, not *"F1 vs. Corpus Size"*). **Never put code-like text inside a plot** — no filenames (`a3_candidates.tsv`), raw column names (`blacklist_frac`, `mean_q`), `snake_case` identifiers, or internal jargon; translate them into concise plain English. Keep in-plot subtitles brief or omit them. Put detailed methodology, sample definitions, caveats, and data provenance in a **separate editable caption element** (`<figcaption>`, Markdown paragraph, Typst/LaTeX `\caption{}`), not baked into the rendered PNG/SVG, so text can be edited without re-running plotting code.
 
 ### 21. Format numbers for humans
 Abbreviate large magnitudes (`100K`, `50M`, `$1.2M`), use thousand separators, match decimal precision to significance, right-align numbers in tables, and state units once.
@@ -191,7 +191,7 @@ When asked to review or critique an existing graphic, read `rules/critique-and-a
 - [ ] **Range-frame axes** span `[min, max]` (except bar value axes at 0); aspect ratio ~1.5:1
 - [ ] **Layering & color**: gray default, single accent highlight, ≤4 colors, colorblind-safe, non-color redundancy
 - [ ] **Comparison & mechanism**: reference baseline/band/peer group present; notable features annotated
-- [ ] **Title & provenance**: title asserts the finding; subtitle/caption states units, N, and data source
+- [ ] **Plain language & editable caption**: title asserts the finding in lay-friendly prose; no filenames, `snake_case`, or raw column names in the plot; detailed methods/provenance live in a separate editable caption element (not rendered inside the image)
 - [ ] **Screen-first** (when interactive/web): WCAG contrast (3:1 / 4.5:1), text alternative, responsive, dark-mode safe, inert SVG
 
 ---

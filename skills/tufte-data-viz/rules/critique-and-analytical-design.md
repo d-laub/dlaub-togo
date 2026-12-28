@@ -77,8 +77,8 @@ Lie Factor = (percentage change shown visually) / (percentage change in data)
 1. **Show comparisons, contrasts, differences** — every graphic answers *"Compared to what?"*
 2. **Show causality, mechanism, structure, explanation** — annotate or layer the *why* (e.g. intervention, threshold, artifact regime), not just the descriptive correlation.
 3. **Show multivariate data** — real scientific problems have >2 variables; encode extra variables via small multiples, layering, shape, opacity, or proportional area rather than over-reducing.
-4. **Completely integrate words, numbers, images** — place labels, sample sizes, and equations right beside the marks they explain.
-5. **Thoroughly describe the evidence** — state data provenance, units, N, transformations, and caveats in subtitle/caption.
+4. **Completely integrate words, numbers, images** — place short, plain-language labels right beside the marks they explain; never leave raw `snake_case` column names, filenames, or code-like jargon in the graphic.
+5. **Thoroughly describe the evidence (in a separate editable caption)** — document provenance, sample sizes, thresholds, units, and caveats in an editable caption element (`<figcaption>`, Markdown, Typst/LaTeX `\caption{}`) outside the rendered image so prose stays easy to revise without regenerating the figure.
 6. **Content is paramount** — design cannot rescue weak or cherry-picked evidence.
 
 ### Layering & Separation (*Envisioning Information*)
@@ -103,7 +103,7 @@ Check the bounding box of every text element against other text, data curves, ma
 - **Dense scatter / dot cloud**: route annotations out to open whitespace with thin leader lines; never drop prose into the point cloud.
 - **Regime / epoch / zone labels**: place in a dedicated horizontal strip *above* the plot area.
 - **Baseline / reference labels**: push to the outside right margin, aligned with the dashed reference line.
-- **Explanatory prose & provenance**: move out of the plot canvas into the subtitle or `<figcaption>`.
+- **Explanatory prose & provenance**: move out of the rendered plot image into a separate editable caption element (`<figcaption>`, Markdown, Typst/LaTeX) — never bake filenames, column names, or footnote paragraphs into the PNG/SVG.
 - **Inverted axes / tight endpoints**: verify extreme-value annotations don't collide with axis titles or top-edge ticks; nudge endpoint labels vertically when multiple lines finish close together.
 
 ---
