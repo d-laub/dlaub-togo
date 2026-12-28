@@ -251,7 +251,6 @@ npx -y skills add marimo-team/skills --skill marimo-notebook --agent claude-code
 npx -y skills add github/gh-stack --agent claude-code --agent opencode --agent antigravity-cli --global -y
 npx -y skills add netresearch/jujutsu-workflow-skill --agent claude-code --agent opencode --agent antigravity-cli --global -y
 npx -y skills add apcamargo/typst-skills --skill typst-author --agent claude-code --agent opencode --agent antigravity-cli --global -y
-npx -y skills add caylent/tufte-data-viz --agent claude-code --agent opencode --agent antigravity-cli --global -y
 
 ### runpod
 npx -y skills add runpod/runpod-plugins-official --agent claude-code --agent opencode --agent antigravity-cli --global -y
